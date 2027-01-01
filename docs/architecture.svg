@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 590" role="img" aria-labelledby="title desc">
+  <title id="title">Netflix DevSecOps on AWS</title>
+  <desc id="desc">Terraform provisions EC2, EKS and RDS. Jenkins checks the source and publishes three images to Docker Hub for EKS. NGINX routes requests to Catalog and Orders. Orders checks prices with Catalog and saves to RDS.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse"><path d="M0 0L7 3.5L0 7Z" fill="#9daabd"/></marker>
+    <style>
+      text {font-family:Arial,Helvetica,sans-serif;fill:#fafafa}
+      .label {font-size:15px;font-weight:bold;letter-spacing:2px}
+      .name {font-size:21px;font-weight:bold}
+      .note {font-size:16px;fill:#c2cad6}
+      .line {stroke:#9daabd;stroke-width:2;fill:none;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1120" height="590" rx="20" fill="#101318"/>
+  <path d="M34 32v26" stroke="#e50914" stroke-width="7"/>
+  <text x="52" y="54" font-size="27" font-weight="bold">Netflix Clone</text>
+  <text x="1084" y="51" text-anchor="end" class="label">AWS  /  DEVSECOPS</text>
+  <text x="34" y="100" class="label" style="fill:#ba9bfd">01   INFRASTRUCTURE</text>
+  <text x="34" y="244" class="label" style="fill:#ff737b">02   BUILD &amp; RELEASE</text>
+  <text x="34" y="388" class="label" style="fill:#64d6c7">03   MEMBERSHIP REQUEST</text>
+  <g transform="translate(34 116)">
+    <rect width="236" height="76" rx="10" fill="#1c222d" stroke="#9472db" stroke-width="1.5"/>
+    <text x="118" y="31" text-anchor="middle" class="name">Terraform</text>
+    <text x="118" y="56" text-anchor="middle" class="note">One root · three modules</text>
+  </g>
+  <g transform="translate(306 116)">
+    <rect width="236" height="76" rx="10" fill="#1c222d" stroke="#9472db" stroke-width="1.5"/>
+    <text x="118" y="31" text-anchor="middle" class="name">EC2 × 2</text>
+    <text x="118" y="56" text-anchor="middle" class="note">Jenkins + monitoring</text>
+  </g>
+  <g transform="translate(578 116)">
+    <rect width="236" height="76" rx="10" fill="#1c222d" stroke="#9472db" stroke-width="1.5"/>
+    <text x="118" y="31" text-anchor="middle" class="name">Amazon EKS</text>
+    <text x="118" y="56" text-anchor="middle" class="note">Two managed workers</text>
+  </g>
+  <g transform="translate(850 116)">
+    <rect width="236" height="76" rx="10" fill="#1c222d" stroke="#9472db" stroke-width="1.5"/>
+    <text x="118" y="31" text-anchor="middle" class="name">Amazon RDS</text>
+    <text x="118" y="56" text-anchor="middle" class="note">Private PostgreSQL</text>
+  </g>
+  <g transform="translate(34 260)">
+    <rect width="236" height="76" rx="10" fill="#1c222d" stroke="#db4451" stroke-width="1.5"/>
+    <text x="118" y="31" text-anchor="middle" class="name">GitHub</text>
+    <text x="118" y="56" text-anchor="middle" class="note">Source repository</text>
+  </g>
+  <g transform="translate(306 260)">
+    <rect width="236" height="76" rx="10" fill="#1c222d" stroke="#db4451" stroke-width="1.5"/>
+    <text x="118" y="31" text-anchor="middle" class="name">Jenkins</text>
+    <text x="118" y="56" text-anchor="middle" class="note">Maven + SonarQube</text>
+  </g>
+  <g transform="translate(578 260)">
+    <rect width="236" height="76" rx="10" fill="#1c222d" stroke="#db4451" stroke-width="1.5"/>
+    <text x="118" y="31" text-anchor="middle" class="name">Security checks</text>
+    <text x="118" y="56" text-anchor="middle" class="note">Trivy + OWASP</text>
+  </g>
+  <g transform="translate(850 260)">
+    <rect width="236" height="76" rx="10" fill="#1c222d" stroke="#db4451" stroke-width="1.5"/>
+    <text x="118" y="31" text-anchor="middle" class="name">Docker Hub</text>
+    <text x="118" y="56" text-anchor="middle" class="note">Three versioned images</text>
+  </g>
+  <g transform="translate(34 404)">
+    <rect width="236" height="76" rx="10" fill="#1c222d" stroke="#3ba99d" stroke-width="1.5"/>
+    <text x="118" y="31" text-anchor="middle" class="name">Browser</text>
+    <text x="118" y="56" text-anchor="middle" class="note">AWS load balancer</text>
+  </g>
+  <g transform="translate(306 404)">
+    <rect width="236" height="76" rx="10" fill="#1c222d" stroke="#3ba99d" stroke-width="1.5"/>
+    <text x="118" y="31" text-anchor="middle" class="name">NGINX + React</text>
+    <text x="118" y="56" text-anchor="middle" class="note">Web · EKS</text>
+  </g>
+  <g transform="translate(578 404)">
+    <rect width="236" height="76" rx="10" fill="#1c222d" stroke="#3ba99d" stroke-width="1.5"/>
+    <text x="118" y="31" text-anchor="middle" class="name">Orders</text>
+    <text x="118" y="56" text-anchor="middle" class="note">Spring Boot · EKS</text>
+  </g>
+  <g transform="translate(850 404)">
+    <rect width="236" height="76" rx="10" fill="#1c222d" stroke="#3ba99d" stroke-width="1.5"/>
+    <text x="118" y="31" text-anchor="middle" class="name">PostgreSQL</text>
+    <text x="118" y="56" text-anchor="middle" class="note">RDS · save selection</text>
+  </g>
+  <g transform="translate(578 498)">
+    <rect width="236" height="76" rx="10" fill="#1c222d" stroke="#3ba99d" stroke-width="1.5"/>
+    <text x="118" y="31" text-anchor="middle" class="name">Catalog</text>
+    <text x="118" y="56" text-anchor="middle" class="note">Spring Boot · EKS</text>
+  </g>
+  <path class="line" d="M270 154H302"/>
+  <path class="line" d="M152 192V207H696V196"/>
+  <path class="line" d="M696 207H968V196"/>
+  <path class="line" d="M270 298H302"/>
+  <path class="line" d="M542 298H574"/>
+  <path class="line" d="M814 298H846"/>
+  <path class="line" d="M270 442H302"/>
+  <path class="line" d="M542 442H574"/>
+  <path class="line" d="M814 442H846"/>
+  <path class="line" d="M696 480V494"/>
+  <path class="line" d="M424 480V536H574"/>
+  <text x="501" y="526" class="note" text-anchor="middle">List plans</text>
+  <text x="832" y="540" class="note">Orders checks the price</text>
+</svg>

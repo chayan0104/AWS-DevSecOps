@@ -1,0 +1,40 @@
+# Build artifacts
+target/
+node_modules/
+dist/
+apps/*/target/
+
+# Terraform
+.terraform/
+*.tfstate*
+*.tfplan
+terraform.tfvars
+
+# Docker
+*.tar
+*.tar.gz
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets
+*.env
+*.kubeconfig
+.lab/
+
+# Logs
+*.log
+*.dump
+.env.*
+!.env.example
+*.tfvars
+*.pem
+reports/
+*.local

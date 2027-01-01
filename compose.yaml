@@ -1,0 +1,64 @@
+name: netflix-lab
+services:
+  netflix:
+    build: .
+    depends_on:
+      orders: {condition: service_healthy}
+    environment:
+      TMDB_V3_API_KEY: ${TMDB_V3_API_KEY:?Set TMDB_V3_API_KEY in .env}
+    ports:
+      - "127.0.0.1:8081:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: orders
+      POSTGRES_USER: ordersapp
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-dev-only}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -U ordersapp -d orders
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  catalog:
+    build:
+      context: .
+      dockerfile: apps/catalog/Dockerfile
+    expose:
+      - 8080
+    healthcheck:
+      test: curl -fsS http://localhost:8080/actuator/health/readiness
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 15s
+
+  orders:
+    build:
+      context: .
+      dockerfile: apps/orders/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      catalog:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/orders
+      SPRING_DATASOURCE_USERNAME: ordersapp
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-local-dev-only}
+    healthcheck:
+      test: curl -fsS http://localhost:8080/actuator/health/readiness
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 15s
+
+volumes:
+  postgres-data:
