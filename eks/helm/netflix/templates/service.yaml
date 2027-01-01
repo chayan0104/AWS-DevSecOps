@@ -1,0 +1,16 @@
+{{- range $name, $_ := .Values.services }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  namespace: {{ $.Release.Namespace }}
+spec:
+  selector: {app: {{ $name }}}
+  {{- if eq $name "netflix-app" }}
+  type: LoadBalancer
+  {{- end }}
+  ports:
+    - port: {{ ternary 80 8080 (eq $name "netflix-app") }}
+      targetPort: 8080
+{{- end }}

@@ -1,6 +1,6 @@
 # Deploy the Netflix clone on AWS
 
-[← Project overview](../README.md) · [Provision](#1-provision-infrastructure) · [Jenkins](#2-configure-jenkins-and-sonarqube) · [Monitoring](#monitoring) · [Cleanup](#cleanup)
+[← Project overview](../README.md) · [Provision](#1-provision-infrastructure) · [Jenkins](#2-configure-jenkins-and-sonarqube) · [Kustomize](#kustomize-release) · [Helm](#helm-release) · [Autoscaling](#verify-autoscaling) · [Monitoring](#monitoring) · [Cleanup](#cleanup)
 
 Run the PowerShell commands from the repository root. Complete the [local setup](../README.md#quick-start) first so the TMDB key is ready.
 
@@ -8,6 +8,10 @@ Run the PowerShell commands from the repository root. Complete the [local setup]
 > Applying Terraform creates billable EC2, EKS, RDS, storage and Secrets Manager resources. Deployment adds a public HTTP load balancer. This lab uses unauthenticated demo orders and an RDS administrator credential. Do not use real customer data or expose it as a production service.
 
 ## 1. Provision infrastructure
+
+**Upgrading an existing lab?** Back up Jenkins home, SonarQube, Grafana and Prometheus data before applying. The switch to RHEL 9 and future changes to the latest matching Red Hat AMI or user data can replace both EC2 hosts and their root disks. Review replacements, refresh IPs and restore configuration after replacement. EKS workers stay on AL2023.
+
+Terraform installs the [EKS Metrics Server add-on](https://docs.aws.amazon.com/eks/latest/userguide/metrics-server.html). If already installed manually, reconcile its ownership before applying. Reapply the bootstrap manifest as cluster administrator before the first updated Jenkins release: the release Role now covers HPAs and disruption budgets.
 
 Run Terraform from [infra](../infra) only. The root connects three modules and shares one state file. Keep that state for teardown.
 
@@ -44,7 +48,7 @@ kubectl --context netflix-lab -n netflix create secret generic tmdb --from-env-f
 Open a tunnel and keep the terminal open:
 
 ```powershell
-ssh -i $key -L 8080:localhost:8080 -L 9000:localhost:9000 "ubuntu@$($servers.jenkins)"
+ssh -i $key -L 8080:localhost:8080 -L 9000:localhost:9000 "ec2-user@$($servers.jenkins)"
 ```
 
 On the instance run `sudo cloud-init status --wait`, then `sudo cat /var/lib/jenkins/secrets/initialAdminPassword`. Check `/var/log/cloud-init-output.log` if setup fails.
@@ -67,7 +71,64 @@ Under Tools auto-install SonarScanner CLI as **sonar-scanner** and a current Dep
 
 Create one public Docker Hub repository for all three images. Publish your reviewed changes to your own GitHub branch, then create a Pipeline from SCM pointing at that branch and [Jenkinsfile](../Jenkinsfile). Use a read credential for a private repository. Configure **IMAGE_REPO** as username/netflix, **AWS_REGION** and optional **NOTIFY_EMAIL**. If parameters aren't visible until the first build, run once to register them, then use Build with Parameters. Trigger manually or enable Poll SCM with `H/5 * * * *` without opening Jenkins to the internet.
 
-The pipeline gates on SonarQube, fixable critical Trivy findings and OWASP CVSS ≥ 9. The original lockfile is preserved, so older dependencies may fail security checks. Review archived reports and remediate before publishing. The first NVD download can take time. Each release uses three tags with the same build number and Git revision: `web-…`, `catalog-…` and `orders-…`. The [pipeline](../Jenkinsfile) waits for all three rollouts.
+The pipeline gates on SonarQube, fixable critical Trivy findings and OWASP CVSS ≥ 9. The original lockfile is preserved, so older dependencies may fail security checks. Review archived reports and remediate before publishing. The first NVD download can take time. Each release uses three tags with the same build number and Git revision: `web-…`, `catalog-…` and `orders-…`.
+
+**Before enabling triggers:** For Helm, use manual parameterized builds with **PUBLISH_ONLY** checked. The default is false, so an unattended build using defaults could apply Kustomize to Helm-managed resources.
+
+## Kustomize release
+
+For the default Jenkins deployment, leave **PUBLISH_ONLY** unchecked. To review the configuration locally without connecting to AWS:
+
+```powershell
+kubectl kustomize eks/modules/orders
+kubectl kustomize eks
+```
+
+The first command shows four Orders resources. The second combines [Catalog](../eks/modules/catalog/kustomization.yaml), [Orders](../eks/modules/orders/kustomization.yaml) and [Web](../eks/modules/web/kustomization.yaml) into 12 resources. The [root patch](../eks/kustomization.yaml) sets zero planned unavailability, one surge pod per Deployment and 10 seconds of continuous readiness before a replacement counts as available.
+
+**Do not apply the preview directly.** It contains `:local` images. During deployment Jenkins appends three image substitutions to the root configuration in its build workspace, applies the full bundle and waits up to five minutes per Deployment. Applying a module alone skips the root namespace and rollout settings.
+
+After the build, compare the live image suffixes with the build number and short Git SHA:
+
+```powershell
+kubectl --context netflix-lab -n netflix get deployments -o custom-columns='NAME:.metadata.name,READY:.status.readyReplicas,IMAGE:.spec.template.spec.containers[0].image'
+```
+
+If all three tags match, continue to [verify autoscaling](#verify-autoscaling), then run the [smoke test](#monitoring). For a failed rollout, use the [recovery checklist](devsecops-interview-cheatsheet.md#troubleshooting-and-rollback).
+
+## Helm release
+
+**Alternative to the default Jenkins deployment.** On a fresh lab, complete bootstrap and secret sync first. Select **PUBLISH_ONLY** in Jenkins for every Helm build. This still runs the checks and pushes the images, but skips Kustomize. For an existing Kustomize installation, preview only: the two paths own identical names. Do not take over resources or run both deployment paths in the same namespace.
+
+Use Helm on your workstation with an authorized operator identity. The Jenkins release Role intentionally lacks access to Helm release Secrets. Keep database and TMDB values out of Helm; the chart references the existing Secrets. Replace both example values with the published repository and the suffix shared by the three tags (omit the web/catalog/orders prefix).
+
+```powershell
+$chart = 'eks/helm/netflix'
+$images = 'image.repository=yourname/netflix,image.release=42-abc1234'
+helm lint $chart --strict --set-string $images
+helm template netflix $chart -n netflix --set-string $images
+```
+
+Review the 12 objects. For a new Helm installation or a subsequent Helm upgrade:
+
+```powershell
+helm upgrade --install netflix $chart --kube-context netflix-lab -n netflix --set-string $images --wait --timeout 10m
+helm history netflix --kube-context netflix-lab -n netflix
+```
+
+Continue with autoscaling and monitoring checks below. To recover, replace `REVISION` with the last compatible successful revision: `helm rollback netflix REVISION --kube-context netflix-lab -n netflix --wait --timeout 10m`. Verify the smoke test again. For teardown of a Helm release, run `helm uninstall netflix --kube-context netflix-lab -n netflix --wait` before [cleanup](#cleanup) and confirm load balancer removal.
+
+## Verify autoscaling
+
+After deployment, allow a few collection cycles. Look for numeric CPU targets, at least two ready pods per Deployment and a disruption budget for each. On an existing cluster, removing the previously applied replica count can briefly reset it to one before HPA reconciles. Schedule the transition accordingly.
+
+```powershell
+kubectl --context netflix-lab top nodes
+kubectl --context netflix-lab -n netflix get deploy,hpa,pdb
+kubectl --context netflix-lab -n netflix describe hpa orders
+```
+
+See the [scaling exercise and failure checklist](devsecops-interview-cheatsheet.md#kubernetes-and-autoscaling). No node autoscaler is installed.
 
 ## Monitoring
 
@@ -79,9 +140,9 @@ $lb = kubectl --context netflix-lab -n netflix get svc netflix-app -o jsonpath='
 ./smoke.ps1 -BaseUrl "http://$lb"
 curl.exe -f "http://$lb/healthz"
 curl.exe -f "http://$lb/tmdb/configuration"
-scp -i $key monitoring/start.sh "ubuntu@$($servers.monitoring):start.sh"
-ssh -i $key "ubuntu@$($servers.monitoring)" "sudo cloud-init status --wait && sudo bash start.sh $lb"
-ssh -N -i $key -L 3000:localhost:3000 -L 9090:localhost:9090 "ubuntu@$($servers.monitoring)"
+scp -i $key monitoring/start.sh "ec2-user@$($servers.monitoring):start.sh"
+ssh -i $key "ec2-user@$($servers.monitoring)" "sudo cloud-init status --wait && sudo bash start.sh $lb"
+ssh -N -i $key -L 3000:localhost:3000 -L 9090:localhost:9090 "ec2-user@$($servers.monitoring)"
 ```
 
 Open the load balancer URL at `/browse`. Rerun [start.sh](../monitoring/start.sh) if the hostname changes.

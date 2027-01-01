@@ -5,7 +5,7 @@
 
 **React + TypeScript** &nbsp; / &nbsp; **Spring Boot** &nbsp; / &nbsp; **PostgreSQL**
 
-[Quick start](#quick-start) · [Architecture](#architecture) · [AWS guide](docs/aws.md) · [Troubleshooting](#troubleshooting)
+[Quick start](#quick-start) · [Architecture](#architecture) · [AWS guide](docs/aws.md) · [DevSecOps interview cheat sheet](docs/devsecops-interview-cheatsheet.md) · [Troubleshooting](#troubleshooting)
 
 </div>
 
@@ -74,7 +74,28 @@ Leave Compose running. With Node 22, run `npx yarn@1.22.22 install --frozen-lock
 
 ## AWS deployment
 
-The [Jenkins pipeline](Jenkinsfile) tests both services, runs SonarQube, Trivy and OWASP checks, then builds and scans the web, catalog and orders images. Jenkins pushes all three to Docker Hub, deploys to [EKS](eks) and waits for all three rollouts. Gmail notifications are optional.
+Terraform provisions RHEL 9 hosts for Jenkins and monitoring, plus EKS with Amazon Linux 2023 workers and Metrics Server. Each [application module](eks/modules) scales independently from 2 to 4 pods at a 70% CPU target. Worker count does not automatically follow pod demand.
+
+The [Jenkins pipeline](Jenkinsfile) tests both Java services, runs SonarQube, Trivy and OWASP checks, then builds, scans and publishes three images to Docker Hub. Choose **one** release path per namespace:
+
+| Release path | Jenkins setting | Who deploys? |
+|---|---|---|
+| [Kustomize](docs/aws.md#kustomize-release) | `PUBLISH_ONLY=false` (default) | Jenkins applies the [root configuration](eks/kustomization.yaml) and waits for all three rollouts. |
+| [Helm](docs/aws.md#helm-release) | `PUBLISH_ONLY=true` | An operator installs or upgrades the [chart](eks/helm/netflix) with the published tags. |
+
+### Kubernetes layout
+
+Each module contains a Deployment, Service, HorizontalPodAutoscaler and PodDisruptionBudget. The root sets the `netflix` namespace and rolling update policy for all three modules.
+
+| Kustomize module | Deployment and Service | Docker tag example |
+|---|---|---|
+| [Web](eks/modules/web) | `netflix-app` · public LoadBalancer | `web-42-abc1234` |
+| [Catalog](eks/modules/catalog) | `catalog` · internal ClusterIP | `catalog-42-abc1234` |
+| [Orders](eks/modules/orders) | `orders` · internal ClusterIP | `orders-42-abc1234` |
+
+Helm renders the same 12 objects from its own [templates](eks/helm/netflix/templates) and [values](eks/helm/netflix/values.yaml). Both paths rely on the same [bootstrap permissions](eks/bootstrap.yml) and pre-created runtime secrets.
+
+### Deployment steps
 
 | Step | Guide |
 | :--- | :--- |

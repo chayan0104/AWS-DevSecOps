@@ -1,0 +1,27 @@
+# Supply the Docker Hub repository and shared Jenkins build-SHA suffix.
+image:
+  repository: ""
+  release: ""
+
+autoscaling:
+  minReplicas: 2
+  maxReplicas: 4
+  targetCPU: 70
+  scaleDownSeconds: 300
+
+services:
+  netflix-app:
+    tagPrefix: web
+    resources:
+      requests: {cpu: 50m, memory: 64Mi}
+      limits: {cpu: 500m, memory: 128Mi}
+  catalog:
+    tagPrefix: catalog
+    resources:
+      requests: {cpu: 100m, memory: 256Mi}
+      limits: {cpu: "1", memory: 512Mi}
+  orders:
+    tagPrefix: orders
+    resources:
+      requests: {cpu: 100m, memory: 256Mi}
+      limits: {cpu: "1", memory: 512Mi}

@@ -7,6 +7,7 @@ pipeline {
         buildDiscarder(logRotator(numToKeepStr: '10'))
     }
     parameters {
+        booleanParam(name: 'PUBLISH_ONLY', defaultValue: false, description: 'Publish scanned images for a separate Helm release; skip Kustomize deployment')
         string(name: 'IMAGE_REPO', defaultValue: '', description: 'Public Docker Hub repository: username/netflix')
         string(name: 'NOTIFY_EMAIL', defaultValue: '', description: 'Optional email recipient')
         string(name: 'AWS_REGION', defaultValue: 'ap-south-1')
@@ -29,7 +30,7 @@ pipeline {
         }
         stage('Test and package services') {
             steps {
-                sh 'docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/workspace" -w /workspace maven:3.9-eclipse-temurin-17 mvn -Dmaven.repo.local=/tmp/m2 -B -ntp clean package'
+                sh 'docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/workspace:Z" -w /workspace maven:3.9-eclipse-temurin-17 mvn -Dmaven.repo.local=/tmp/m2 -B -ntp clean package'
             }
         }
         stage('SonarQube') {
@@ -84,6 +85,7 @@ pipeline {
             }
         }
         stage('Deploy to AWS EKS') {
+            when { expression { !params.PUBLISH_ONLY } }
             steps {
                 sh '''
                     set -eu

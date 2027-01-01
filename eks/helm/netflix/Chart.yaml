@@ -1,0 +1,5 @@
+apiVersion: v2
+name: netflix
+description: Netflix lab web, Catalog and Orders workloads for EKS
+type: application
+version: 0.1.0

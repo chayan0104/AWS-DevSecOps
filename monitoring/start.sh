@@ -28,6 +28,6 @@ if docker container inspect netflix-prometheus >/dev/null 2>&1; then
   docker restart netflix-prometheus
 else
   docker run -d --restart unless-stopped --network observability --name netflix-prometheus \
-    -p 127.0.0.1:9090:9090 -v /etc/netflix-prometheus.yml:/etc/prometheus/prometheus.yml:ro \
+    -p 127.0.0.1:9090:9090 -v /etc/netflix-prometheus.yml:/etc/prometheus/prometheus.yml:ro,Z \
     -v prometheus_data:/prometheus prom/prometheus:v3.5.0
 fi

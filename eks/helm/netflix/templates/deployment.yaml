@@ -1,0 +1,65 @@
+{{- $repo := required "Set image.repository" .Values.image.repository }}
+{{- $release := required "Set image.release to the build-SHA suffix" .Values.image.release }}
+{{- range $name, $service := .Values.services }}
+{{- $web := eq $name "netflix-app" }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  namespace: {{ $.Release.Namespace }}
+spec:
+  minReadySeconds: 10
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector:
+    matchLabels: {app: {{ $name }}}
+  template:
+    metadata:
+      labels: {app: {{ $name }}}
+    spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: {app: {{ $name }}}
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: {{ ternary 101 10001 $web }}
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: {{ $name }}
+          image: {{ printf "%s:%s-%s" $repo $service.tagPrefix $release | quote }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+          {{- if $web }}
+          env:
+            - name: TMDB_V3_API_KEY
+              valueFrom:
+                secretKeyRef: {name: tmdb, key: TMDB_V3_API_KEY}
+          {{- else if eq $name "orders" }}
+          envFrom:
+            - secretRef: {name: orders-db}
+          {{- end }}
+          ports:
+            - containerPort: 8080
+          {{- if not $web }}
+          startupProbe:
+            httpGet: {path: /actuator/health/liveness, port: 8080}
+            periodSeconds: 5
+            failureThreshold: 36
+          {{- end }}
+          readinessProbe:
+            httpGet: {path: {{ ternary "/healthz" "/actuator/health/readiness" $web }}, port: 8080}
+          livenessProbe:
+            httpGet: {path: {{ ternary "/healthz" "/actuator/health/liveness" $web }}, port: 8080}
+            {{- if $web }}
+            initialDelaySeconds: 10
+            {{- end }}
+          resources:
+            {{- toYaml $service.resources | nindent 12 }}
+{{- end }}

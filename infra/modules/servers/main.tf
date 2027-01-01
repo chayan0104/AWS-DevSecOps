@@ -5,8 +5,17 @@ variable "subnet" { type = string }
 variable "jenkins_role" { type = string }
 variable "scripts" { type = map(string) }
 
-data "aws_ssm_parameter" "ami" {
-  name = "/aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id"
+data "aws_ami" "rhel" {
+  owners      = ["309956199498"] # Red Hat
+  most_recent = true
+  filter {
+    name   = "name"
+    values = ["RHEL-9.*_HVM-*-x86_64-*-Hourly2-GP*"]
+  }
+  filter {
+    name   = "state"
+    values = ["available"]
+  }
 }
 resource "aws_security_group" "servers" {
   name_prefix = "netflix-servers-"
@@ -30,14 +39,14 @@ resource "aws_iam_instance_profile" "jenkins" {
 }
 resource "aws_instance" "server" {
   for_each                    = { jenkins = "t3.xlarge", monitoring = "t3.medium" }
-  ami                         = nonsensitive(data.aws_ssm_parameter.ami.value)
+  ami                         = data.aws_ami.rhel.id
   instance_type               = each.value
   subnet_id                   = var.subnet
   associate_public_ip_address = true
   key_name                    = var.key_name
   vpc_security_group_ids      = [aws_security_group.servers.id]
   iam_instance_profile        = each.key == "jenkins" ? aws_iam_instance_profile.jenkins.name : null
-  user_data                   = var.scripts[each.key]
+  user_data                   = join("\n", [file("${path.module}/rhel.sh"), var.scripts[each.key]])
   user_data_replace_on_change = true
   metadata_options { http_tokens = "required" }
   root_block_device {

@@ -50,6 +50,12 @@ resource "aws_eks_node_group" "lab" {
     max_size     = 3
   }
 }
+resource "aws_eks_addon" "metrics_server" {
+  cluster_name = aws_eks_cluster.lab.name
+  addon_name   = "metrics-server"
+  depends_on   = [aws_eks_node_group.lab]
+}
+
 resource "aws_iam_role_policy" "describe" {
   role = var.roles["jenkins"].id
   policy = jsonencode({

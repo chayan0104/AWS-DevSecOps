@@ -3,13 +3,18 @@ kind: Deployment
 metadata:
   name: netflix-app
 spec:
-  replicas: 2
   selector:
     matchLabels: {app: netflix-app}
   template:
     metadata:
       labels: {app: netflix-app}
     spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: {app: netflix-app}
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
