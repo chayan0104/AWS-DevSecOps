@@ -1,4 +1,4 @@
-# AWS DevSecOps | Interview cheat sheet and lab runbook
+# ShowShelf AWS DevSecOps | Interview cheat sheet and lab runbook
 
 [README](../README.md) · [AWS setup](aws.md) · [Terraform](#terraform-basics) · [Jenkins](#jenkins-and-security) · [Kubernetes](#kubernetes-and-autoscaling) · [Jenkins monitoring](#3-configure-jenkins-monitoring) · [Prometheus & Node Exporter](#4-configure-the-monitoring-server) · [Incidents](#troubleshooting-and-rollback)
 
@@ -28,7 +28,7 @@ flowchart TD
 
 Use PowerShell at the repo root. **AWS is billable.** Public HTTP, unauthenticated demo orders and a database administrator credential make this a test environment only.
 
-1. **Local first.** Follow [Quick start](../README.md#quick-start); no external API key is required. Run `docker compose up -d --build --wait`, open [Browse](http://localhost:8081/browse), then run `./smoke.ps1`. Expect “Membership verified”. Use `docker compose ps` and `docker compose logs --tail=80 orders postgres` if it fails. Stop with `docker compose down`.
+1. **Local first.** Follow [Quick start](../README.md#quick-start); no external API key is required. Run `docker compose up -d --build --wait`, open [Browse](http://localhost:8081/browse), then run `./smoke.ps1`. Expect “Membership verified”. Use `docker compose ps` and `docker compose logs --tail=80 web catalog orders postgres` if it fails. Stop with `docker compose down`.
 2. **Provision.** Follow the Terraform sequence below. You need AWS CLI v2, Terraform 1.5+, kubectl, SSH, a Mumbai key pair and the [default VPC prerequisites](aws.md#1-provision-infrastructure).
 3. **Bootstrap as the provisioning identity** using the commands below. Verify two Ready workers, then create the namespace, release permissions and runtime secrets. Never print secret values.
 4. **Release** from a reviewed branch. Choose [Jenkins with Kustomize](aws.md#kustomize-release) or [publish-only Jenkins followed by Helm](aws.md#helm-release). Do not apply the local image placeholders.

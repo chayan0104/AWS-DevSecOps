@@ -35,6 +35,8 @@ You need Docker Desktop with Linux containers and PowerShell. TVMaze is used wit
 
 **1. Start all four containers.** No external API credentials are needed.
 
+The local Compose project is `showshelf`. The web container is `showshelf-web-1`; use `docker compose logs web` for its logs. AWS resource names are independent of Compose.
+
 ```powershell
 docker compose up -d --build --wait
 docker compose ps
