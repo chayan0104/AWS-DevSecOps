@@ -14,7 +14,6 @@ import AddIcon from "@mui/icons-material/Add";
 import ThumbUpOffAltIcon from "@mui/icons-material/ThumbUpOffAlt";
 
 import MaxLineTypography from "./MaxLineTypography";
-import PlayButton from "./PlayButton";
 import NetflixIconButton from "./NetflixIconButton";
 import AgeLimitChip from "./AgeLimitChip";
 import QualityChip from "./QualityChip";
@@ -133,7 +132,6 @@ export default function DetailModal() {
                   {detail.mediaDetail?.name ?? detail.mediaDetail?.title}
                 </MaxLineTypography>
                 <Stack direction="row" spacing={2} sx={{ mb: 3 }}>
-                  <PlayButton sx={{ color: "black", py: 0 }} />
                   <NetflixIconButton>
                     <AddIcon />
                   </NetflixIconButton>

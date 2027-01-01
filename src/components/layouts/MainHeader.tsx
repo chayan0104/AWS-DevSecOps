@@ -10,6 +10,7 @@ import MenuIcon from "@mui/icons-material/Menu";
 import Avatar from "@mui/material/Avatar";
 import Tooltip from "@mui/material/Tooltip";
 import MenuItem from "@mui/material/MenuItem";
+import { useNavigate } from "react-router-dom";
 import useOffSetTop from "src/hooks/useOffSetTop";
 import { APP_BAR_HEIGHT } from "src/constant";
 import Membership from "../Membership";
@@ -17,10 +18,14 @@ import Logo from "../Logo";
 import SearchBox from "../SearchBox";
 import NetflixNavigationLink from "../NetflixNavigationLink";
 
-const pages = ["My List", "TV Shows"];
+const pages = [
+  { label: "Browse", to: "/browse" },
+  { label: "Top Rated", to: "/genre/top_rated" },
+];
 
 const MainHeader = () => {
   const [membership, setMembership] = React.useState(false);
+  const navigate = useNavigate();
   const isOffset = useOffSetTop(APP_BAR_HEIGHT);
 
   const [anchorElNav, setAnchorElNav] = React.useState<null | HTMLElement>(
@@ -93,8 +98,8 @@ const MainHeader = () => {
             }}
           >
             {pages.map((page) => (
-              <MenuItem key={page} onClick={handleCloseNavMenu}>
-                <Typography textAlign="center">{page}</Typography>
+              <MenuItem key={page.label} onClick={() => { navigate(page.to); handleCloseNavMenu(); }}>
+                <Typography textAlign="center">{page.label}</Typography>
               </MenuItem>
             ))}
           </Menu>
@@ -103,7 +108,7 @@ const MainHeader = () => {
           variant="h5"
           noWrap
           component="a"
-          href=""
+          href="/browse"
           sx={{
             mr: 2,
             display: { xs: "flex", md: "none" },
@@ -113,7 +118,7 @@ const MainHeader = () => {
             textDecoration: "none",
           }}
         >
-          Netflix
+          ShowShelf
         </Typography>
         <Stack
           direction="row"
@@ -122,12 +127,12 @@ const MainHeader = () => {
         >
           {pages.map((page) => (
             <NetflixNavigationLink
-              to=""
+              to={page.to}
               variant="subtitle1"
-              key={page}
+              key={page.label}
               onClick={handleCloseNavMenu}
             >
-              {page}
+              {page.label}
             </NetflixNavigationLink>
           ))}
         </Stack>

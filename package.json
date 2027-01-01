@@ -1,5 +1,5 @@
 {
-  "name": "netflix-clone-using-react-typescript-mui",
+  "name": "showshelf-web",
   "version": "0.1.1",
   "type": "module",
   "private": true,
@@ -21,8 +21,6 @@
     "react-router-dom": "^6.9.0",
     "react-slick": "^0.29.0",
     "slick-carousel": "^1.8.1",
-    "video.js": "^8.3.0",
-    "videojs-youtube": "^3.0.1",
     "vite-tsconfig-paths": "^3.5.2"
   },
   "devDependencies": {

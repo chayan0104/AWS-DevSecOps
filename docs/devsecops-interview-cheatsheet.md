@@ -1,6 +1,6 @@
 # AWS DevSecOps | Interview cheat sheet and lab runbook
 
-[README](../README.md) · [AWS setup](aws.md) · [Terraform](#terraform-basics) · [Jenkins](#jenkins-and-security) · [Kubernetes](#kubernetes-and-autoscaling) · [Incidents](#troubleshooting-and-rollback)
+[README](../README.md) · [AWS setup](aws.md) · [Terraform](#terraform-basics) · [Jenkins](#jenkins-and-security) · [Kubernetes](#kubernetes-and-autoscaling) · [Jenkins monitoring](#3-configure-jenkins-monitoring) · [Prometheus & Node Exporter](#4-configure-the-monitoring-server) · [Incidents](#troubleshooting-and-rollback)
 
 **30-minute rehearsal:** Draw the request path from memory (5 min), explain a Terraform plan (5), walk through a failed build (5), calculate an HPA decision (5), then talk through the database incident below (10). No AWS spend needed for rehearsal.
 
@@ -12,7 +12,7 @@
 flowchart TD
   User[Browser] --> LB[Public HTTP load balancer]
   LB --> Web[netflix-app / NGINX :8080]
-  Web -->|/tvmaze| TVMaze[TVMaze public API over HTTPS]
+  User -->|HTTPS, CORS| TVMaze[TVMaze public API]
   Web -->|/api/plans| Catalog[Catalog :8080]
   Web -->|/api/orders| Orders[Orders :8080]
   Orders -->|Check price| Catalog
@@ -154,17 +154,103 @@ The two configurations are independent. When a change should apply to both, upda
 
 ## Monitoring and acceptance
 
-Wait for the hostname and DNS, then run:
+### 3. Configure Jenkins monitoring
+
+After [setting up Jenkins](aws.md#2-configure-jenkins-and-sonarqube), keep the SSH tunnel open. In [Jenkins](http://localhost:8080), go to **Manage Jenkins → Plugins → Available plugins**. Check **Installed plugins** first, then install any missing entries:
+
+- [Prometheus metrics](https://plugins.jenkins.io/prometheus/) — exposes Jenkins metrics at `/prometheus/`. Keep the trailing slash.
+- [Pipeline: Stage View](https://plugins.jenkins.io/pipeline-stage-view/) — shows stage duration and results across builds. Open the pipeline after a run and select a failed stage to see its logs.
+
+On **RHEL** in the SSH session:
+
+```bash
+sudo systemctl status jenkins --no-pager
+curl -fsS http://127.0.0.1:8080/prometheus/ | sed -n '1,5p'
+```
+
+Expect metric lines, not a login page. For 404, check the plugin and configured path. For 401/403, use an authorized Jenkins account and configure Prometheus authentication before enabling the Jenkins job. Keep credentials out of Git.
+
+### 4. Configure the monitoring server
+
+This lab shares **one RHEL EC2 instance** (`jenkins_monitoring`) between Jenkins and monitoring. [Cloud-init](../infra/monitoring.sh) creates the Docker network, Grafana and Blackbox Exporter. Step 4.1 uses the existing lab setup. Steps 4.2–4.3 are optional manual extensions, not provisioned by Terraform.
+
+#### 4.1 Start Prometheus and check the application
+
+In **PowerShell** at the repository root, wait for the EKS load balancer and DNS. Replace the key filename with your EC2 key.
 
 ```powershell
+$servers = terraform -chdir=infra output -json servers | ConvertFrom-Json
+$key = "$HOME/.ssh/your-key.pem"
 $lb = kubectl --context netflix-lab -n netflix get svc netflix-app -o jsonpath='{.status.loadBalancer.ingress[0].hostname}'
 if (!$lb) { throw 'Load balancer not ready' }
 curl.exe -fsS "http://$lb/healthz"
-curl.exe -fsS "http://$lb/tvmaze/shows?page=0"
 ./smoke.ps1 -BaseUrl "http://$lb"
+scp -i $key monitoring/start.sh "ec2-user@$($servers.jenkins_monitoring):start.sh"
+ssh -i $key "ec2-user@$($servers.jenkins_monitoring)" "sudo bash start.sh $lb"
 ```
 
-Follow [monitoring setup](aws.md#monitoring) to start Prometheus and connect Grafana to `http://netflix-prometheus:9090`. Check all four [targets](http://localhost:9090/targets). Compare by URL:
+[The startup script](../monitoring/start.sh) runs Prometheus in Docker. Do not install another copy with a package manager. In **RHEL Bash**, check the containers and readiness:
+
+```bash
+sudo docker ps --format 'table {{.Names}}\t{{.Status}}'
+curl -fsS http://127.0.0.1:9090/-/ready
+```
+
+#### 4.2 Install Prometheus Node Exporter (optional)
+
+[Node Exporter](https://github.com/prometheus/node_exporter) measures the shared EC2 host, not EKS pods. Run once on **RHEL**. Bind port 9100 to the Docker bridge gateway so there is no need to open a public EC2 port.
+
+```bash
+gateway=$(sudo docker network inspect observability --format '{{(index .IPAM.Config 0).Gateway}}')
+echo "$gateway"
+sudo docker run -d --name node-exporter --restart unless-stopped \
+  --network host --pid host -v /:/host:ro,rslave \
+  prom/node-exporter:v1.9.1 --path.rootfs=/host --web.listen-address="$gateway:9100"
+curl -fsS "http://$gateway:9100/metrics" | grep '^node_memory_MemTotal_bytes '
+```
+
+#### 4.3 Add Jenkins and host scrape jobs (optional)
+
+In the same SSH session, run `echo "$gateway"`. Replace **GATEWAY** below with that IP. Prometheus runs in a container, so its `localhost` is **not** the RHEL host. Check that Jenkins listens on the gateway with `curl -fsS "http://$gateway:8080/prometheus/" | sed -n '1,5p'`.
+
+Make a working copy with `sudo cp /etc/netflix-prometheus.yml /etc/netflix-prometheus.next.yml`, then open `sudoedit /etc/netflix-prometheus.next.yml`. Append these entries **under the existing `scrape_configs:`**, aligned with the other jobs. Keep the Blackbox configuration.
+
+```yaml
+  - job_name: jenkins
+    metrics_path: /prometheus/
+    static_configs:
+      - targets: ['GATEWAY:8080']
+  - job_name: node
+    static_configs:
+      - targets: ['GATEWAY:9100']
+```
+
+Validate the working copy, then overwrite the contents of the mounted file in place. Restart only if validation succeeds.
+
+```bash
+sudo docker run --rm --entrypoint /bin/promtool \
+  -v /etc/netflix-prometheus.next.yml:/tmp/check.yml:ro,Z \
+  prom/prometheus:v3.5.0 check config /tmp/check.yml &&
+  sudo cp /etc/netflix-prometheus.next.yml /etc/netflix-prometheus.yml &&
+  sudo docker restart netflix-prometheus
+sudo docker logs --tail 30 netflix-prometheus
+```
+
+**Persistence:** rerunning `start.sh` regenerates the file and removes manual jobs. Reapply them after changing the load balancer hostname.
+
+#### 4.4 Verify targets and build a Grafana dashboard
+
+Open [Prometheus targets](http://localhost:9090/targets) through the tunnel. Check the four Blackbox targets and any optional jobs. In [Grafana](http://localhost:3000), add **Prometheus** at `http://netflix-prometheus:9090`, select **Save & test**, then **Dashboards → New → New dashboard → Add visualization**. Use one query per panel:
+
+| Panel | PromQL | Expected result |
+|---|---|---|
+| Jenkins and host scrapes | `up{job=~"jenkins|node"}` | One series per configured target; 1 = reachable |
+| EC2 CPU busy | `100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{job="node",mode="idle"}[5m])))` | Percent, after enough samples |
+| EC2 memory used | `100 * (1 - node_memory_MemAvailable_bytes{job="node"} / node_memory_MemTotal_bytes{job="node"})` | Percent of RAM unavailable |
+
+**Interview example:** If a build slows down, identify the slow stage in Stage View and compare its timestamps with CPU and memory on the shared host. A successful Jenkins scrape does not prove that the pipeline passed.
+
+**Application probes:** the fourth Blackbox target still checks the NGINX `/tvmaze/shows?page=0` proxy. ShowShelf calls TVMaze directly from the browser. A proxy 502 can therefore coexist with a working Browse page. Compare the following metrics by URL:
 
 | PromQL | Interpretation |
 |---|---|
@@ -197,7 +283,7 @@ kubectl --context netflix-lab -n netflix get deploy -o custom-columns='NAME:.met
 | CrashLoopBackOff | Run `kubectl --context netflix-lab -n netflix logs POD_NAME --previous` with the actual pod name. Check last exit reason, OOMKilled, configuration and startup probe events. |
 | HPA shows unknown | Check `kubectl --context netflix-lab -n kube-system get deploy metrics-server`, CPU requests and HPA conditions. Grafana cannot supply this resource metric. |
 | HPA rises but pods stay Pending | Check scheduler events, node memory, CPU requests and pod IP capacity. More replicas cannot repair a saturated DB. |
-| Browse blank, plans work | Test `/tvmaze/shows?page=0`, then check web pod logs, DNS/egress and TVMaze rate limits. No API key or Kubernetes Secret is involved. |
+| Browse blank, plans work | Test `https://api.tvmaze.com/shows?page=0`, then inspect browser errors, DNS/egress and TVMaze rate limits. Show requests go directly from the browser; no API key, proxy route or Kubernetes Secret is involved. |
 | Probes all fail after LB replacement | Verify the new hostname directly, then rerun [monitoring startup](../monitoring/start.sh) with that hostname. |
 
 **Practice incident: web healthy, plans healthy, orders fail after password rotation.** The web and Catalog routes work. Check Orders readiness, endpoints and logs for authentication failure versus a timeout. For a timeout inspect the RDS endpoint and security group on 5432. For a confirmed stale password, refresh the Secret and restart because environment variables are read at startup:

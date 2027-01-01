@@ -22,14 +22,15 @@ export default function Footer() {
       <Box>
         <Divider>
           <Typography color="grey.700" variant="h6">
-            Developed by{" "}
+            ShowShelf · Show data by{" "}
             <Link
-              href="https://github.com/crazy-man22"
+              href="https://www.tvmaze.com/api"
               underline="none"
               sx={{ color: "text.primary" }}
               target="_blank"
+              rel="noreferrer"
             >
-              Crazy Man
+              TVMaze
             </Link>
           </Typography>
         </Divider>

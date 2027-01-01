@@ -1,7 +1,7 @@
 <div align="center">
-  <img src="public/assets/netflix-logo.png" alt="Netflix" width="150">
+  <strong>SHOWSHELF</strong>
 
-# Netflix Clone · AWS DevSecOps
+# ShowShelf · AWS DevSecOps
 
 **React + TypeScript** &nbsp; / &nbsp; **Spring Boot** &nbsp; / &nbsp; **PostgreSQL**
 
@@ -17,7 +17,7 @@ Browse TV shows from the public TVMaze API and choose a demo membership. No API 
 
 | Component | What it does |
 | :--- | :--- |
-| [Web](src) | NGINX serves React, proxies keyless TVMaze requests and routes membership requests. |
+| [Web](src) | NGINX serves the React app and routes membership requests. The browser calls TVMaze directly. |
 | [Catalog](apps/catalog) | Returns Standard and Premium plans and their prices in paise. |
 | [Orders](apps/orders) | Checks prices with Catalog and saves each selection using a unique order ID. |
 | [Database](db/schema.sql) | Stores orders in a local PostgreSQL volume or a private RDS instance on AWS. |
@@ -44,7 +44,7 @@ docker compose ps
 
 | Task | PowerShell command |
 | :--- | :--- |
-| Check TVMaze connectivity | `curl.exe -fsS "http://localhost:8081/tvmaze/shows?page=0"` |
+| Check TVMaze connectivity | `curl.exe -fsS "https://api.tvmaze.com/shows?page=0"` |
 | Create, retry and read a demo order | `./smoke.ps1` |
 | Stop without deleting orders | `docker compose down` |
 
@@ -102,9 +102,9 @@ Helm renders the same 12 objects from its own [templates](eks/helm/netflix/templ
 
 | Symptom | What to check |
 |---|---|
-| Blank browse page | Check `/tvmaze/shows?page=0` and inspect `docker compose logs netflix`. TVMaze is a public service; check outbound DNS/network access and rate limiting. |
+| Blank browse page | Check `https://api.tvmaze.com/shows?page=0` and inspect the browser network panel. TVMaze is called directly from the browser; check outbound DNS/network access and rate limiting. |
 | Membership unavailable | Run `docker compose logs catalog orders postgres`. On EKS check the database secret and Orders readiness. |
 | PowerShell blocks local scripts | Run the reviewed script with `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\smoke.ps1` or substitute the database sync script. |
 | Jenkins fails before pushing | Review the archived Trivy and Dependency-Check reports and the SonarQube quality gate. |
 
-UI adapted from [Netflix Clone React TypeScript](https://github.com/crazy-man22/netflix-clone-react-typescript). Show data comes from the public [TVMaze API](https://www.tvmaze.com/api); this project is not affiliated with Netflix or TVMaze.
+ShowShelf has no runtime dependency on another streaming project. Its UI was initially adapted from [Netflix Clone React TypeScript](https://github.com/crazy-man22/netflix-clone-react-typescript). Show data comes from the public [TVMaze API](https://www.tvmaze.com/api), licensed CC BY-SA with attribution.

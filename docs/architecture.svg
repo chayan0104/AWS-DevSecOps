@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 590" role="img" aria-labelledby="title desc">
-  <title id="title">Netflix DevSecOps on AWS</title>
+  <title id="title">ShowShelf DevSecOps on AWS</title>
   <desc id="desc">Terraform provisions EC2, EKS and RDS. Jenkins checks the source and publishes three images to Docker Hub for EKS. NGINX routes requests to Catalog and Orders. Orders checks prices with Catalog and saves to RDS.</desc>
   <defs>
     <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse"><path d="M0 0L7 3.5L0 7Z" fill="#9daabd"/></marker>
@@ -13,7 +13,7 @@
   </defs>
   <rect width="1120" height="590" rx="20" fill="#101318"/>
   <path d="M34 32v26" stroke="#e50914" stroke-width="7"/>
-  <text x="52" y="54" font-size="27" font-weight="bold">Netflix Clone</text>
+  <text x="52" y="54" font-size="27" font-weight="bold">ShowShelf</text>
   <text x="1084" y="51" text-anchor="end" class="label">AWS  /  DEVSECOPS</text>
   <text x="34" y="100" class="label" style="fill:#ba9bfd">01   INFRASTRUCTURE</text>
   <text x="34" y="244" class="label" style="fill:#ff737b">02   BUILD &amp; RELEASE</text>

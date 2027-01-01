@@ -1,4 +1,4 @@
-# Deploy the Netflix clone on AWS
+# Deploy ShowShelf on AWS
 
 [← Project overview](../README.md) · [Provision](#1-provision-infrastructure) · [Jenkins](#2-configure-jenkins-and-sonarqube) · [Kustomize](#kustomize-release) · [Helm](#helm-release) · [Autoscaling](#verify-autoscaling) · [Monitoring](#monitoring) · [Cleanup](#cleanup)
 
@@ -152,7 +152,7 @@ kubectl --context netflix-lab -n netflix get pods,svc
 $lb = kubectl --context netflix-lab -n netflix get svc netflix-app -o jsonpath='{.status.loadBalancer.ingress[0].hostname}'
 ./smoke.ps1 -BaseUrl "http://$lb"
 curl.exe -f "http://$lb/healthz"
-curl.exe -f "http://$lb/tvmaze/shows?page=0"
+curl.exe -f "https://api.tvmaze.com/shows?page=0"
 scp -i $key monitoring/start.sh "ec2-user@$($servers.jenkins_monitoring):start.sh"
 ssh -i $key "ec2-user@$($servers.jenkins_monitoring)" "sudo cloud-init status --wait && sudo bash start.sh $lb"
 ```

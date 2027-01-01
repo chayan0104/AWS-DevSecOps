@@ -3,7 +3,6 @@ import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
 import { getRandomNumber } from "src/utils/common";
 import MaxLineTypography from "./MaxLineTypography";
-import PlayButton from "./PlayButton";
 import MoreInfoButton from "./MoreInfoButton";
 import MaturityRate from "./MaturityRate";
 import { useDetailModal } from "src/providers/DetailModalProvider";
@@ -43,7 +42,6 @@ export default function TopTrailer({ mediaType }: TopTrailerProps) {
                 <MaxLineTypography variant="h2" maxLine={1} color="text.primary">{video.title}</MaxLineTypography>
                 <MaxLineTypography variant="h5" maxLine={3} color="text.primary">{video.overview}</MaxLineTypography>
                 <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-                  <PlayButton size="large" />
                   <MoreInfoButton size="large" onClick={() => setDetailType({ mediaType, id: video.id })} />
                 </Stack>
               </Stack>

@@ -3,7 +3,7 @@ import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack
 
 type Plan = { sku: string; priceCents: number };
 type Order = Plan & { id: string };
-const storageKey = "netflix.demo.order";
+const storageKey = "showshelf.demo.order";
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch("/api/" + path, options);

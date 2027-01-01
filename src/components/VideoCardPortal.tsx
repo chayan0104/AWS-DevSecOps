@@ -1,10 +1,9 @@
-import { useNavigate } from "react-router-dom";
 import Stack from "@mui/material/Stack";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Typography from "@mui/material/Typography";
 import VolumeUpIcon from "@mui/icons-material/VolumeUp";
-import PlayCircleIcon from "@mui/icons-material/PlayCircle";
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import ThumbUpOffAltIcon from "@mui/icons-material/ThumbUpOffAlt";
 import AddIcon from "@mui/icons-material/Add";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
@@ -19,7 +18,6 @@ import QualityChip from "./QualityChip";
 import GenreBreadcrumbs from "./GenreBreadcrumbs";
 import { MEDIA_TYPE } from "src/types/Common";
 import { useGetGenresQuery } from "src/store/slices/genre";
-import { MAIN_PATH } from "src/constant";
 
 interface VideoCardModalProps {
   video: Movie;
@@ -30,8 +28,6 @@ export default function VideoCardModal({
   video,
   anchorElement,
 }: VideoCardModalProps) {
-  const navigate = useNavigate();
-
   const { data: genres } = useGetGenresQuery(MEDIA_TYPE.Tv);
   const setPortal = usePortal();
   const rect = anchorElement.getBoundingClientRect();
@@ -96,9 +92,10 @@ export default function VideoCardModal({
           <Stack direction="row" spacing={1}>
             <NetflixIconButton
               sx={{ p: 0 }}
-              onClick={() => navigate(`/${MAIN_PATH.watch}`)}
+              aria-label="Open show on TVMaze"
+              onClick={() => window.open(`https://www.tvmaze.com/shows/${video.id}`, "_blank", "noopener,noreferrer")}
             >
-              <PlayCircleIcon sx={{ width: 40, height: 40 }} />
+              <OpenInNewIcon sx={{ width: 32, height: 32 }} />
             </NetflixIconButton>
             <NetflixIconButton>
               <AddIcon />
