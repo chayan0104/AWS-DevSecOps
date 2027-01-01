@@ -2,6 +2,7 @@ apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata: {name: catalog}
 spec:
-  minAvailable: 1
+  # Allow a node drain even at the lab's single-replica minimum.
+  maxUnavailable: 1
   selector:
     matchLabels: {app: catalog}

@@ -6,7 +6,8 @@ metadata:
   name: {{ $name }}
   namespace: {{ $.Release.Namespace }}
 spec:
-  minAvailable: 1
+  # Allow a node drain even at the lab's single-replica minimum.
+  maxUnavailable: 1
   selector:
     matchLabels: {app: {{ $name }}}
 {{- end }}

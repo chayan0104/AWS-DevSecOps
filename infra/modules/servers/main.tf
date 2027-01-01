@@ -38,9 +38,12 @@ resource "aws_iam_instance_profile" "jenkins" {
   role        = var.jenkins_role
 }
 resource "aws_instance" "server" {
-  for_each                    = { jenkins = "t3.xlarge", monitoring = "t3.medium" }
+  for_each = {
+    jenkins    = { type = "t3.large", disk_gib = 30 }
+    monitoring = { type = "t3.micro", disk_gib = 12 }
+  }
   ami                         = data.aws_ami.rhel.id
-  instance_type               = each.value
+  instance_type               = each.value.type
   subnet_id                   = var.subnet
   associate_public_ip_address = true
   key_name                    = var.key_name
@@ -51,7 +54,7 @@ resource "aws_instance" "server" {
   metadata_options { http_tokens = "required" }
   root_block_device {
     volume_type = "gp3"
-    volume_size = 40
+    volume_size = each.value.disk_gib
     encrypted   = true
   }
   tags = { Name = "netflix-${each.key}" }

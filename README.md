@@ -74,7 +74,7 @@ Leave Compose running. With Node 22, run `npx yarn@1.22.22 install --frozen-lock
 
 ## AWS deployment
 
-Terraform provisions RHEL 9 hosts for Jenkins and monitoring, plus EKS with Amazon Linux 2023 workers and Metrics Server. Each [application module](eks/modules) scales independently from 2 to 4 pods at a 70% CPU target. Worker count does not automatically follow pod demand.
+Terraform provisions RHEL 9 hosts for Jenkins and monitoring, plus EKS with Amazon Linux 2023 workers and Metrics Server. Each [application module](eks/modules) scales independently from 1 to 2 pods at a 70% CPU target. See [lab sizing and trade-offs](docs/aws.md#lab-sizing).
 
 The [Jenkins pipeline](Jenkinsfile) tests both Java services, runs SonarQube, Trivy and OWASP checks, then builds, scans and publishes three images to Docker Hub. Choose **one** release path per namespace:
 

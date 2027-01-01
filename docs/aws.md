@@ -43,6 +43,19 @@ kubectl --context netflix-lab -n netflix create secret generic tmdb --from-env-f
 
 [Sync the database secret](../eks/sync-db.ps1) again after RDS password rotation, then run `kubectl --context netflix-lab -n netflix rollout restart deployment/orders`. If you change regions, pass `-Region` to the script and update the AWS commands and Jenkins parameter. Check that both nodes are Ready. Only build trusted branches: the Jenkins role can deploy workloads that read namespace secrets.
 
+### Lab sizing
+
+| Component | Default | Notes |
+|---|---|---|
+| Jenkins + SonarQube | t3.large, 30 GiB gp3 | Builds and scanners share 8 GiB RAM. Run one build at a time. |
+| Monitoring | t3.micro, 12 GiB gp3 | Four HTTP probes. Monitor memory and disk growth. |
+| EKS | Two t3.small workers | 2 GiB per worker including system pods. No automatic node scaling. |
+| RDS PostgreSQL | db.t4g.micro, 20 GiB encrypted | Already micro-sized, at the PostgreSQL [general-purpose storage minimum](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_Storage.html). |
+
+At one replica each, applications request 250m CPU and 576 MiB total. At two each plus one simultaneous surge per service, requests reach 750m and 1,728 MiB before system pods. Check scheduling events and memory pressure during releases. EKS control plane and load balancer charges still apply.
+
+**Existing labs:** EBS volumes cannot shrink in place. Keep existing disk sizes when resizing existing servers, or back up and plan a replacement. Changing worker instance type can replace the node group and interrupt service. Review the plan before applying.
+
 ## 2. Configure Jenkins and SonarQube
 
 Open a tunnel and keep the terminal open:
@@ -120,7 +133,7 @@ Continue with autoscaling and monitoring checks below. To recover, replace `REVI
 
 ## Verify autoscaling
 
-After deployment, allow a few collection cycles. Look for numeric CPU targets, at least two ready pods per Deployment and a disruption budget for each. On an existing cluster, removing the previously applied replica count can briefly reset it to one before HPA reconciles. Schedule the transition accordingly.
+After deployment, allow a few collection cycles. Look for numeric CPU targets, one or two ready pods per Deployment and a disruption budget for each. A single replica can go offline during a drain.
 
 ```powershell
 kubectl --context netflix-lab top nodes

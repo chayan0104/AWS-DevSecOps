@@ -42,12 +42,12 @@ resource "aws_eks_node_group" "lab" {
   node_group_name = "netflix-workers"
   node_role_arn   = var.roles["nodes"].arn
   subnet_ids      = var.subnets
-  instance_types  = ["t3.medium"]
+  instance_types  = ["t3.small"]
   ami_type        = "AL2023_x86_64_STANDARD"
   scaling_config {
     desired_size = 2
     min_size     = 1
-    max_size     = 3
+    max_size     = 2
   }
 }
 resource "aws_eks_addon" "metrics_server" {
