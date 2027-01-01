@@ -22,7 +22,7 @@ export default function Footer() {
       <Box>
         <Divider>
           <Typography color="grey.700" variant="h6">
-            ShowShelf · Show data by{" "}
+            BingeBox · Show data by{" "}
             <Link
               href="https://www.tvmaze.com/api"
               underline="none"

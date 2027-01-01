@@ -1,4 +1,4 @@
-name: showshelf
+name: bingebox
 services:
   web:
     build: .

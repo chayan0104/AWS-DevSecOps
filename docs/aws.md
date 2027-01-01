@@ -1,4 +1,4 @@
-# Deploy ShowShelf on AWS
+# Deploy BingeBox on AWS
 
 [← Project overview](../README.md) · [Provision](#1-provision-infrastructure) · [Jenkins](#2-configure-jenkins-and-sonarqube) · [Kustomize](#kustomize-release) · [Helm](#helm-release) · [Autoscaling](#verify-autoscaling) · [Monitoring](#monitoring) · [Cleanup](#cleanup)
 

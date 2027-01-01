@@ -104,22 +104,6 @@ const MainHeader = () => {
             ))}
           </Menu>
         </Box>
-        <Typography
-          variant="h5"
-          noWrap
-          component="a"
-          href="/browse"
-          sx={{
-            mr: 2,
-            display: { xs: "flex", md: "none" },
-            flexGrow: 1,
-            fontWeight: 700,
-            color: "inherit",
-            textDecoration: "none",
-          }}
-        >
-          ShowShelf
-        </Typography>
         <Stack
           direction="row"
           spacing={3}

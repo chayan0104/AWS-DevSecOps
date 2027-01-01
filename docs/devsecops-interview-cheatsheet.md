@@ -1,4 +1,4 @@
-# ShowShelf AWS DevSecOps | Interview cheat sheet and lab runbook
+# BingeBox AWS DevSecOps | Interview cheat sheet and lab runbook
 
 [README](../README.md) · [AWS setup](aws.md) · [Terraform](#terraform-basics) · [Jenkins](#jenkins-and-security) · [Kubernetes](#kubernetes-and-autoscaling) · [Jenkins monitoring](#3-configure-jenkins-monitoring) · [Prometheus & Node Exporter](#4-configure-the-monitoring-server) · [Incidents](#troubleshooting-and-rollback)
 
@@ -250,7 +250,7 @@ Open [Prometheus targets](http://localhost:9090/targets) through the tunnel. Che
 
 **Interview example:** If a build slows down, identify the slow stage in Stage View and compare its timestamps with CPU and memory on the shared host. A successful Jenkins scrape does not prove that the pipeline passed.
 
-**Application probes:** the fourth Blackbox target still checks the NGINX `/tvmaze/shows?page=0` proxy. ShowShelf calls TVMaze directly from the browser. A proxy 502 can therefore coexist with a working Browse page. Compare the following metrics by URL:
+**Application probes:** the fourth Blackbox target still checks the NGINX `/tvmaze/shows?page=0` proxy. BingeBox calls TVMaze directly from the browser. A proxy 502 can therefore coexist with a working Browse page. Compare the following metrics by URL:
 
 | PromQL | Interpretation |
 |---|---|

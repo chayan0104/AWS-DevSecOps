@@ -3,7 +3,20 @@ import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack
 
 type Plan = { sku: string; priceCents: number };
 type Order = Plan & { id: string };
-const storageKey = "showshelf.demo.order";
+const storageKey = "bingebox.demo.order";
+
+// Keep saved orders and in-flight retry IDs across the rename.
+function readOrderId(key: string) {
+  const current = localStorage.getItem(key);
+  if (current) return current;
+  const previousKey = key.replace(storageKey, "showshelf.demo.order");
+  const previous = localStorage.getItem(previousKey);
+  if (previous) {
+    localStorage.setItem(key, previous);
+    localStorage.removeItem(previousKey);
+  }
+  return previous;
+}
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch("/api/" + path, options);
@@ -30,7 +43,7 @@ export default function Membership({ onClose }: { onClose: () => void }) {
     async function load() {
       try {
         const catalog = await request<Plan[]>("plans");
-        const id = localStorage.getItem(storageKey);
+        const id = readOrderId(storageKey);
         const saved = id ? await fetch("/api/orders/" + id) : null;
         if (saved && !saved.ok && saved.status !== 404) throw new Error();
         const current = saved?.ok ? await saved.json() : undefined;
@@ -53,7 +66,7 @@ export default function Membership({ onClose }: { onClose: () => void }) {
     setError("");
     try {
       const key = storageKey + ".pending." + sku;
-      const id = localStorage.getItem(key) || newId();
+      const id = readOrderId(key) || newId();
       localStorage.setItem(key, id);
       const result = await request<Order>("orders/" + id, {
         method: "PUT",

@@ -1,7 +1,7 @@
 <div align="center">
-  <strong>SHOWSHELF</strong>
+  <strong>BINGEBOX</strong>
 
-# ShowShelf · AWS DevSecOps
+# BingeBox · AWS DevSecOps
 
 **React + TypeScript** &nbsp; / &nbsp; **Spring Boot** &nbsp; / &nbsp; **PostgreSQL**
 
@@ -35,7 +35,7 @@ You need Docker Desktop with Linux containers and PowerShell. TVMaze is used wit
 
 **1. Start all four containers.** No external API credentials are needed.
 
-The local Compose project is `showshelf`. The web container is `showshelf-web-1`; use `docker compose logs web` for its logs. AWS resource names are independent of Compose.
+The local Compose project is `bingebox`. The web container is `bingebox-web-1`; use `docker compose logs web` for its logs. AWS resource names are independent of Compose.
 
 ```powershell
 docker compose up -d --build --wait
@@ -109,4 +109,4 @@ Helm renders the same 12 objects from its own [templates](eks/helm/netflix/templ
 | PowerShell blocks local scripts | Run the reviewed script with `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\smoke.ps1` or substitute the database sync script. |
 | Jenkins fails before pushing | Review the archived Trivy and Dependency-Check reports and the SonarQube quality gate. |
 
-ShowShelf has no runtime dependency on another streaming project. Its UI was initially adapted from [Netflix Clone React TypeScript](https://github.com/crazy-man22/netflix-clone-react-typescript). Show data comes from the public [TVMaze API](https://www.tvmaze.com/api), licensed CC BY-SA with attribution.
+BingeBox has no runtime dependency on another streaming project. Its UI was initially adapted from [Netflix Clone React TypeScript](https://github.com/crazy-man22/netflix-clone-react-typescript). Show data comes from the public [TVMaze API](https://www.tvmaze.com/api), licensed CC BY-SA with attribution.
