@@ -15,6 +15,7 @@ export type Appended_Video = {
 };
 
 export type MovieDetail = {
+  name?: string;
   adult: boolean;
   backdrop_path: string | null;
   belongs_to_collection: null;

@@ -1,4 +1,4 @@
-limit_req_zone $binary_remote_addr zone=tmdb:10m rate=10r/s;
+limit_req_zone $binary_remote_addr zone=api:10m rate=10r/s;
 server {
     listen 8080;
     root /usr/share/nginx/html;
@@ -12,27 +12,23 @@ server {
     }
     location ~ "^/api/orders/[a-f0-9-]{36}$" {
         limit_except GET PUT { deny all; }
-        limit_req zone=tmdb burst=5 nodelay;
+        limit_req zone=api burst=5 nodelay;
         client_max_body_size 1k;
         rewrite ^/api/(.*)$ /$1 break;
         proxy_pass http://orders:8080;
     }
     location /api/ { return 404; }
     location / { try_files $uri $uri/ /index.html; }
-    location ~ ^/tmdb/(configuration|genre/(movie|tv)/list|discover/(movie|tv)|(movie|tv)/(popular|top_rated|now_playing|upcoming|[0-9]+(/similar)?))$ {
+    location ^~ /tvmaze/ {
         limit_except GET { deny all; }
-        limit_req zone=tmdb burst=40 nodelay;
-        # Upstream error messages can include the rewritten URL and its key.
-        error_log /dev/stderr crit;
+        limit_req zone=api burst=40 nodelay;
         proxy_connect_timeout 5s;
         proxy_read_timeout 15s;
         proxy_ssl_server_name on;
         proxy_ssl_verify on;
         proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
         proxy_pass_request_headers off;
-        proxy_set_header Host api.themoviedb.org;
-        rewrite ^/tmdb/(.*)$ /3/$1?api_key=${TMDB_V3_API_KEY} break;
-        proxy_pass https://api.themoviedb.org;
+        proxy_set_header Host api.tvmaze.com;
+        proxy_pass https://api.tvmaze.com/;
     }
-    location /tmdb/ { return 404; }
 }

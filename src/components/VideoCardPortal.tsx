@@ -17,7 +17,6 @@ import MaxLineTypography from "./MaxLineTypography";
 import AgeLimitChip from "./AgeLimitChip";
 import QualityChip from "./QualityChip";
 import GenreBreadcrumbs from "./GenreBreadcrumbs";
-import { useGetConfigurationQuery } from "src/store/slices/configuration";
 import { MEDIA_TYPE } from "src/types/Common";
 import { useGetGenresQuery } from "src/store/slices/genre";
 import { MAIN_PATH } from "src/constant";
@@ -33,8 +32,7 @@ export default function VideoCardModal({
 }: VideoCardModalProps) {
   const navigate = useNavigate();
 
-  const { data: configuration } = useGetConfigurationQuery(undefined);
-  const { data: genres } = useGetGenresQuery(MEDIA_TYPE.Movie);
+  const { data: genres } = useGetGenresQuery(MEDIA_TYPE.Tv);
   const setPortal = usePortal();
   const rect = anchorElement.getBoundingClientRect();
   const { setDetailType } = useDetailModal();
@@ -57,7 +55,7 @@ export default function VideoCardModal({
         }}
       >
         <img
-          src={`${configuration?.images.base_url}w780${video.backdrop_path}`}
+          src={video.backdrop_path ?? video.poster_path ?? ""}
           style={{
             top: 0,
             height: "100%",
@@ -111,7 +109,7 @@ export default function VideoCardModal({
             <div style={{ flexGrow: 1 }} />
             <NetflixIconButton
               onClick={() => {
-                setDetailType({ mediaType: MEDIA_TYPE.Movie, id: video.id });
+                setDetailType({ mediaType: MEDIA_TYPE.Tv, id: video.id });
               }}
             >
               <ExpandMoreIcon />

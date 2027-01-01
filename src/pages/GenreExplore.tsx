@@ -19,7 +19,7 @@ export async function loader({ params }: LoaderFunctionArgs) {
   );
   if (!genre) {
     const genres = await store
-      .dispatch(genreSliceEndpoints.getGenres.initiate(MEDIA_TYPE.Movie))
+      .dispatch(genreSliceEndpoints.getGenres.initiate(MEDIA_TYPE.Tv))
       .unwrap();
     genre = genres?.find((t) => t.id.toString() === (params.genreId as string));
   }
@@ -33,7 +33,7 @@ export function Component() {
     | Genre
     | undefined;
   // const { genreId } = useParams();
-  // const { data: genres } = useGetGenresQuery(MEDIA_TYPE.Movie);
+  // const { data: genres } = useGetGenresQuery(MEDIA_TYPE.Tv);
   // let genre: Genre | CustomGenre | undefined;
   // if (isNaN(parseInt(genreId!))) {
   //   genre = COMMON_TITLES.find((t) => t.apiString === genreId);
@@ -41,7 +41,7 @@ export function Component() {
   //   genre = genres?.find((t) => t.id.toString() === genreId);
   // }
   if (genre) {
-    return <GridPage mediaType={MEDIA_TYPE.Movie} genre={genre} />;
+    return <GridPage mediaType={MEDIA_TYPE.Tv} genre={genre} />;
   }
   return null;
 }

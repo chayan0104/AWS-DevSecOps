@@ -36,12 +36,7 @@ spec:
           securityContext:
             allowPrivilegeEscalation: false
             capabilities: {drop: ["ALL"]}
-          {{- if $web }}
-          env:
-            - name: TMDB_V3_API_KEY
-              valueFrom:
-                secretKeyRef: {name: tmdb, key: TMDB_V3_API_KEY}
-          {{- else if eq $name "orders" }}
+          {{- if eq $name "orders" }}
           envFrom:
             - secretRef: {name: orders-db}
           {{- end }}

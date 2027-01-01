@@ -9,7 +9,7 @@
 
 </div>
 
-Browse movies and TV shows, play TMDB trailers and choose a demo membership. Run the whole application locally with Docker Compose or deploy the same three application images to Amazon EKS through Jenkins.
+Browse TV shows from the public TVMaze API and choose a demo membership. No API key is needed. Run the whole application locally with Docker Compose or deploy the same three application images to Amazon EKS through Jenkins.
 
 ## Architecture
 
@@ -17,7 +17,7 @@ Browse movies and TV shows, play TMDB trailers and choose a demo membership. Run
 
 | Component | What it does |
 | :--- | :--- |
-| [Web](src) | NGINX serves React, proxies TMDB requests with a server-side key and routes membership requests. |
+| [Web](src) | NGINX serves React, proxies keyless TVMaze requests and routes membership requests. |
 | [Catalog](apps/catalog) | Returns Standard and Premium plans and their prices in paise. |
 | [Orders](apps/orders) | Checks prices with Catalog and saves each selection using a unique order ID. |
 | [Database](db/schema.sql) | Stores orders in a local PostgreSQL volume or a private RDS instance on AWS. |
@@ -25,35 +25,26 @@ Browse movies and TV shows, play TMDB trailers and choose a demo membership. Run
 <details>
 <summary><strong>Preview the browse page</strong></summary>
 
-![Browse page with a featured title and movie rows](docs/home-page.png)
+![Browse page with a featured show and show rows](docs/home-page.png)
 
 </details>
 
 ## Quick start
 
-You need Docker Desktop with Linux containers, PowerShell and a [TMDB v3 API key](https://www.themoviedb.org/settings/api). No AWS account is required.
+You need Docker Desktop with Linux containers and PowerShell. TVMaze is used without an API key. No AWS account is required.
 
-**1. Configure the key** from the repository root.
-
-```powershell
-if (!(Test-Path .env)) { Copy-Item .env.example .env }
-notepad .env
-```
-
-Set `TMDB_V3_API_KEY=your_key` and save. Keep the key out of Git, browser variables and Docker build arguments.
-
-**2. Start all four containers.**
+**1. Start all four containers.** No external API credentials are needed.
 
 ```powershell
 docker compose up -d --build --wait
 docker compose ps
 ```
 
-**3. Try a membership.** Open [localhost:8081/browse](http://localhost:8081/browse) → **avatar → Membership**. Choose a plan, close the dialog and reopen it. Your browser remembers the order ID. No payment is taken.
+**2. Try a membership.** Open [localhost:8081/browse](http://localhost:8081/browse) → **avatar → Membership**. Choose a plan, close the dialog and reopen it. Your browser remembers the order ID. No payment is taken.
 
 | Task | PowerShell command |
 | :--- | :--- |
-| Check TMDB connectivity | `curl.exe -fsS http://localhost:8081/tmdb/configuration` |
+| Check TVMaze connectivity | `curl.exe -fsS "http://localhost:8081/tvmaze/shows?page=0"` |
 | Create, retry and read a demo order | `./smoke.ps1` |
 | Stop without deleting orders | `docker compose down` |
 
@@ -111,9 +102,9 @@ Helm renders the same 12 objects from its own [templates](eks/helm/netflix/templ
 
 | Symptom | What to check |
 |---|---|
-| Blank browse page | Check `/tmdb/configuration`. A 401 means the v3 key was rejected. Recreate the web container after changing it. |
+| Blank browse page | Check `/tvmaze/shows?page=0` and inspect `docker compose logs netflix`. TVMaze is a public service; check outbound DNS/network access and rate limiting. |
 | Membership unavailable | Run `docker compose logs catalog orders postgres`. On EKS check the database secret and Orders readiness. |
 | PowerShell blocks local scripts | Run the reviewed script with `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\smoke.ps1` or substitute the database sync script. |
 | Jenkins fails before pushing | Review the archived Trivy and Dependency-Check reports and the SonarQube quality gate. |
 
-UI adapted from [Netflix Clone React TypeScript](https://github.com/crazy-man22/netflix-clone-react-typescript). This project uses the TMDB API but is not endorsed or certified by TMDB. It is not affiliated with Netflix.
+UI adapted from [Netflix Clone React TypeScript](https://github.com/crazy-man22/netflix-clone-react-typescript). Show data comes from the public [TVMaze API](https://www.tvmaze.com/api); this project is not affiliated with Netflix or TVMaze.

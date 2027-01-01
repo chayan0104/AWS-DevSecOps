@@ -12,7 +12,7 @@
 flowchart TD
   User[Browser] --> LB[Public HTTP load balancer]
   LB --> Web[netflix-app / NGINX :8080]
-  Web -->|/tmdb| TMDB[TMDB over HTTPS]
+  Web -->|/tvmaze| TVMaze[TVMaze public API over HTTPS]
   Web -->|/api/plans| Catalog[Catalog :8080]
   Web -->|/api/orders| Orders[Orders :8080]
   Orders -->|Check price| Catalog
@@ -28,7 +28,7 @@ flowchart TD
 
 Use PowerShell at the repo root. **AWS is billable.** Public HTTP, unauthenticated demo orders and a database administrator credential make this a test environment only.
 
-1. **Local first.** Follow [Quick start](../README.md#quick-start) to set only `TMDB_V3_API_KEY` in the ignored `.env`. Run `docker compose up -d --build --wait`, open [Browse](http://localhost:8081/browse), then run `./smoke.ps1`. Expect “Membership verified”. Use `docker compose ps` and `docker compose logs --tail=80 orders postgres` if it fails. Stop with `docker compose down`.
+1. **Local first.** Follow [Quick start](../README.md#quick-start); no external API key is required. Run `docker compose up -d --build --wait`, open [Browse](http://localhost:8081/browse), then run `./smoke.ps1`. Expect “Membership verified”. Use `docker compose ps` and `docker compose logs --tail=80 orders postgres` if it fails. Stop with `docker compose down`.
 2. **Provision.** Follow the Terraform sequence below. You need AWS CLI v2, Terraform 1.5+, kubectl, SSH, a Mumbai key pair and the [default VPC prerequisites](aws.md#1-provision-infrastructure).
 3. **Bootstrap as the provisioning identity** using the commands below. Verify two Ready workers, then create the namespace, release permissions and runtime secrets. Never print secret values.
 4. **Release** from a reviewed branch. Choose [Jenkins with Kustomize](aws.md#kustomize-release) or [publish-only Jenkins followed by Helm](aws.md#helm-release). Do not apply the local image placeholders.
@@ -70,7 +70,6 @@ aws eks update-kubeconfig --name netflix-lab --region ap-south-1 --alias netflix
 kubectl --context netflix-lab get nodes
 kubectl --context netflix-lab apply -f eks/bootstrap.yml
 ./eks/sync-db.ps1
-kubectl --context netflix-lab -n netflix create secret generic tmdb --from-env-file=.env --dry-run=client -o yaml | kubectl --context netflix-lab apply -f -
 ```
 
 **What if apply fails halfway?** Keep the state, inspect the first error and `state list`, fix the cause and generate a fresh plan. A refresh-only plan previews drift without changing infrastructure. For a team, use a versioned encrypted remote backend with locking and restricted IAM. Identify the lock owner before considering any stale-lock recovery.
@@ -161,7 +160,7 @@ Wait for the hostname and DNS, then run:
 $lb = kubectl --context netflix-lab -n netflix get svc netflix-app -o jsonpath='{.status.loadBalancer.ingress[0].hostname}'
 if (!$lb) { throw 'Load balancer not ready' }
 curl.exe -fsS "http://$lb/healthz"
-curl.exe -fsS "http://$lb/tmdb/configuration"
+curl.exe -fsS "http://$lb/tvmaze/shows?page=0"
 ./smoke.ps1 -BaseUrl "http://$lb"
 ```
 
@@ -198,7 +197,7 @@ kubectl --context netflix-lab -n netflix get deploy -o custom-columns='NAME:.met
 | CrashLoopBackOff | Run `kubectl --context netflix-lab -n netflix logs POD_NAME --previous` with the actual pod name. Check last exit reason, OOMKilled, configuration and startup probe events. |
 | HPA shows unknown | Check `kubectl --context netflix-lab -n kube-system get deploy metrics-server`, CPU requests and HPA conditions. Grafana cannot supply this resource metric. |
 | HPA rises but pods stay Pending | Check scheduler events, node memory, CPU requests and pod IP capacity. More replicas cannot repair a saturated DB. |
-| Browse blank, plans work | Test TMDB configuration. For 401 correct the v3 key, update the tmdb Secret and restart the web Deployment. For 429 check upstream throttling. |
+| Browse blank, plans work | Test `/tvmaze/shows?page=0`, then check web pod logs, DNS/egress and TVMaze rate limits. No API key or Kubernetes Secret is involved. |
 | Probes all fail after LB replacement | Verify the new hostname directly, then rerun [monitoring startup](../monitoring/start.sh) with that hostname. |
 
 **Practice incident: web healthy, plans healthy, orders fail after password rotation.** The web and Catalog routes work. Check Orders readiness, endpoints and logs for authentication failure versus a timeout. For a timeout inspect the RDS endpoint and security group on 5432. For a confirmed stale password, refresh the Secret and restart because environment variables are read at startup:

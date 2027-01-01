@@ -8,14 +8,12 @@ import NetflixIconButton from "./NetflixIconButton";
 import MaxLineTypography from "./MaxLineTypography";
 import { formatMinuteToReadable, getRandomNumber } from "src/utils/common";
 import AgeLimitChip from "./AgeLimitChip";
-import { useGetConfigurationQuery } from "src/store/slices/configuration";
 
 interface SimilarVideoCardProps {
   video: Movie;
 }
 
 export default function SimilarVideoCard({ video }: SimilarVideoCardProps) {
-  const { data: configuration } = useGetConfigurationQuery(undefined);
 
   return (
     <Card>
@@ -27,7 +25,7 @@ export default function SimilarVideoCard({ video }: SimilarVideoCardProps) {
         }}
       >
         <img
-          src={`${configuration?.images.base_url}w780${video.backdrop_path}`}
+          src={video.backdrop_path ?? video.poster_path ?? ""}
           style={{
             top: 0,
             height: "100%",

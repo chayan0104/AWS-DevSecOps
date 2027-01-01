@@ -2,7 +2,7 @@
 
 [← Project overview](../README.md) · [Provision](#1-provision-infrastructure) · [Jenkins](#2-configure-jenkins-and-sonarqube) · [Kustomize](#kustomize-release) · [Helm](#helm-release) · [Autoscaling](#verify-autoscaling) · [Monitoring](#monitoring) · [Cleanup](#cleanup)
 
-Run the PowerShell commands from the repository root. Complete the [local setup](../README.md#quick-start) first so the TMDB key is ready.
+Run the PowerShell commands from the repository root. Complete the [local setup](../README.md#quick-start) first. The TVMaze integration requires no API key.
 
 > [!WARNING]
 > Applying Terraform creates billable EC2, EKS, RDS, storage and Secrets Manager resources. Deployment adds a public HTTP load balancer. This lab uses unauthenticated demo orders and an RDS administrator credential. Do not use real customer data or expose it as a production service.
@@ -38,7 +38,6 @@ aws eks update-kubeconfig --name netflix-lab --region ap-south-1 --alias netflix
 kubectl --context netflix-lab get nodes
 kubectl --context netflix-lab apply -f eks/bootstrap.yml
 ./eks/sync-db.ps1
-kubectl --context netflix-lab -n netflix create secret generic tmdb --from-env-file=.env --dry-run=client -o yaml | kubectl --context netflix-lab apply -f -
 ```
 
 [Sync the database secret](../eks/sync-db.ps1) again after RDS password rotation, then run `kubectl --context netflix-lab -n netflix rollout restart deployment/orders`. If you change regions, pass `-Region` to the script and update the AWS commands and Jenkins parameter. Check that both nodes are Ready. Only build trusted branches: the Jenkins role can deploy workloads that read namespace secrets.
@@ -114,7 +113,7 @@ If all three tags match, continue to [verify autoscaling](#verify-autoscaling), 
 
 **Alternative to the default Jenkins deployment.** On a fresh lab, complete bootstrap and secret sync first. Select **PUBLISH_ONLY** in Jenkins for every Helm build. This still runs the checks and pushes the images, but skips Kustomize. For an existing Kustomize installation, preview only: the two paths own identical names. Do not take over resources or run both deployment paths in the same namespace.
 
-Use Helm on your workstation with an authorized operator identity. The Jenkins release Role intentionally lacks access to Helm release Secrets. Keep database and TMDB values out of Helm; the chart references the existing Secrets. Replace both example values with the published repository and the suffix shared by the three tags (omit the web/catalog/orders prefix).
+Use Helm on your workstation with an authorized operator identity. The Jenkins release Role intentionally lacks access to Helm release Secrets. Keep database values out of Helm; the chart references the existing Secret. The TVMaze API does not require a key. Replace both example image values with the published repository and the suffix shared by the three tags (omit the web/catalog/orders prefix).
 
 ```powershell
 $chart = 'eks/helm/netflix'
@@ -153,7 +152,7 @@ kubectl --context netflix-lab -n netflix get pods,svc
 $lb = kubectl --context netflix-lab -n netflix get svc netflix-app -o jsonpath='{.status.loadBalancer.ingress[0].hostname}'
 ./smoke.ps1 -BaseUrl "http://$lb"
 curl.exe -f "http://$lb/healthz"
-curl.exe -f "http://$lb/tmdb/configuration"
+curl.exe -f "http://$lb/tvmaze/shows?page=0"
 scp -i $key monitoring/start.sh "ec2-user@$($servers.jenkins_monitoring):start.sh"
 ssh -i $key "ec2-user@$($servers.jenkins_monitoring)" "sudo cloud-init status --wait && sudo bash start.sh $lb"
 ```

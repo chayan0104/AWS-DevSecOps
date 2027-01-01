@@ -14,7 +14,7 @@ scrape_configs:
     params:
       module: [http_2xx]
     static_configs:
-      - targets: ['http://$host/healthz', 'http://$host/api/plans', 'http://$host/api/orders/ready', 'http://$host/tmdb/configuration']
+      - targets: ['http://$host/healthz', 'http://$host/api/plans', 'http://$host/api/orders/ready', 'http://$host/tvmaze/shows?page=0']
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target

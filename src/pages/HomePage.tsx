@@ -9,22 +9,22 @@ import store from "src/store";
 
 export async function loader() {
   await store.dispatch(
-    genreSliceEndpoints.getGenres.initiate(MEDIA_TYPE.Movie)
+    genreSliceEndpoints.getGenres.initiate(MEDIA_TYPE.Tv)
   );
   return null;
 }
 export function Component() {
-  const { data: genres, isSuccess } = useGetGenresQuery(MEDIA_TYPE.Movie);
+  const { data: genres, isSuccess } = useGetGenresQuery(MEDIA_TYPE.Tv);
 
   if (isSuccess && genres && genres.length > 0) {
     return (
       <Stack spacing={2}>
-        <HeroSection mediaType={MEDIA_TYPE.Movie} />
+        <HeroSection mediaType={MEDIA_TYPE.Tv} />
         {[...COMMON_TITLES, ...genres].map((genre: Genre | CustomGenre) => (
           <SliderRowForGenre
             key={genre.id || genre.name}
             genre={genre}
-            mediaType={MEDIA_TYPE.Movie}
+            mediaType={MEDIA_TYPE.Tv}
           />
         ))}
       </Stack>

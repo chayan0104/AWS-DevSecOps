@@ -17,7 +17,7 @@ import Logo from "../Logo";
 import SearchBox from "../SearchBox";
 import NetflixNavigationLink from "../NetflixNavigationLink";
 
-const pages = ["My List", "Movies", "Tv Shows"];
+const pages = ["My List", "TV Shows"];
 
 const MainHeader = () => {
   const [membership, setMembership] = React.useState(false);
