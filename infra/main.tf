@@ -20,7 +20,9 @@ variable "admin_cidr" {
 provider "aws" {
   region = var.region
   default_tags {
-    tags = { Project = "netflix-lab" }
+    tags = { Project = "netflix-lab" 
+             User = "Chayan"
+             usage = "devsecops" }
   }
 }
 data "aws_vpc" "default" { default = true }

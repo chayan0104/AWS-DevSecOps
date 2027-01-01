@@ -39,8 +39,8 @@ resource "aws_iam_instance_profile" "jenkins" {
 }
 resource "aws_instance" "server" {
   for_each = {
-    jenkins    = { type = "t3.large", disk_gib = 30 }
-    monitoring = { type = "t3.micro", disk_gib = 12 }
+    #jenkins    = { type = "t3.large", disk_gib = 30 }
+    jenkins_monitoring = { type = "t3.micro", disk_gib = 20 }
   }
   ami                         = data.aws_ami.rhel.id
   instance_type               = each.value.type
