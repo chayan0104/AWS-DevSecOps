@@ -25,7 +25,7 @@
   </g>
   <g transform="translate(306 116)">
     <rect width="236" height="76" rx="10" fill="#1c222d" stroke="#9472db" stroke-width="1.5"/>
-    <text x="118" y="31" text-anchor="middle" class="name">EC2 × 2</text>
+    <text x="118" y="31" text-anchor="middle" class="name">EC2 × 1</text>
     <text x="118" y="56" text-anchor="middle" class="note">Jenkins + monitoring</text>
   </g>
   <g transform="translate(578 116)">

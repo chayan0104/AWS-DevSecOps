@@ -41,10 +41,10 @@ Terraform is declarative: describe the desired resources in HCL. During planning
 | Term | Example to explain |
 |---|---|
 | Provider / data source / resource | AWS plugin calls APIs. A data source reads an existing VPC or [Red Hat AMI](../infra/modules/servers/main.tf); a resource manages an EC2 instance. |
-| Variable / local / output | Inputs include region, key name and admin CIDR. A local computes the subnet list. Outputs expose server IPs and database connection metadata. |
+| Variable / local / output | Inputs include region, key name and admin CIDR. A local computes the subnet list. Outputs expose the shared server IP and database connection metadata. |
 | Root / child modules | [Root](../infra/main.tf) wires [servers](../infra/modules/servers), [EKS](../infra/modules/eks) and [database](../infra/modules/database) into one state. Run Terraform only at the root module. |
 | Dependencies | The database consumes the EKS security group ID, so Terraform infers the order. Metrics Server explicitly depends on workers being created. |
-| count vs for_each | Numeric positions vs stable keys. Here Jenkins and monitoring have separate named keys, so changing map order does not rename them. |
+| count vs for_each | Numeric positions vs stable keys. One `jenkins_monitoring` key creates one shared instance. Renaming a key changes its state address. |
 | State vs lock file | Local state maps resource addresses to AWS IDs. Commit the provider lock file for reproducible versions, never state or saved plans. A provider lock file does not prevent concurrent applies. |
 | Drift / import / moved | Console edits can create drift. Import binds an existing object to a configured address. [Moved blocks](../infra/moved.tf) preserve identity when refactoring addresses. |
 
@@ -60,7 +60,7 @@ terraform -chdir=infra plan -out=lab.tfplan
 terraform -chdir=infra show lab.tfplan
 ```
 
-**Read the plan:** `+` create, `~` update, `-` delete, `-/+` replace. Validate checks configuration, not AMI availability or IAM rights. Stop on unexpected replacements. A new AMI or startup script may replace both RHEL machines; back up their disks first. Applying a saved plan proceeds without another approval prompt.
+**Read the plan:** `+` create, `~` update, `-` delete, `-/+` replace. Validate checks configuration, not AMI availability or IAM rights. Stop on unexpected replacements. A new AMI or startup script may replace the shared RHEL host; back up its disk first. Applying a saved plan proceeds without another approval prompt.
 
 ```powershell
 terraform -chdir=infra apply lab.tfplan
@@ -77,7 +77,7 @@ kubectl --context netflix-lab -n netflix create secret generic tmdb --from-env-f
 
 ## Jenkins and security
 
-Use the [SSH tunnels and plugin setup](aws.md#2-configure-jenkins-and-sonarqube) with `ec2-user`. On the RHEL host check `sudo cloud-init status --wait`, `sudo systemctl status jenkins docker` and `sudo journalctl -u jenkins -n 80`. Keep management ports behind SSH.
+Use the [SSH tunnel and plugin setup](aws.md#2-configure-jenkins-and-sonarqube) with `ec2-user`. On the RHEL host check `sudo cloud-init status --wait`, `sudo systemctl status jenkins docker` and `sudo journalctl -u jenkins -n 80`. Keep management ports behind SSH.
 
 1. Configure SonarQube project `netflix`, Jenkins server entry `sonar`, scanner `sonar-scanner` and Dependency-Check tool `dp-check`.
 2. Store `sonar-token` and `nvd-api-key` as secret text and `docker` as Docker Hub username/write token. Email via `gmail` is optional. The EC2 role supplies AWS access; the EKS access entry maps it to the namespace [release Role](../eks/bootstrap.yml).

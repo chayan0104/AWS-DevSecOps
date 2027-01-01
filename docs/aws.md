@@ -9,7 +9,7 @@ Run the PowerShell commands from the repository root. Complete the [local setup]
 
 ## 1. Provision infrastructure
 
-**Upgrading an existing lab?** Back up Jenkins home, SonarQube, Grafana and Prometheus data before applying. The switch to RHEL 9 and future changes to the latest matching Red Hat AMI or user data can replace both EC2 hosts and their root disks. Review replacements, refresh IPs and restore configuration after replacement. EKS workers stay on AL2023.
+**Upgrading an existing lab?** Back up Jenkins home, SonarQube, Grafana and Prometheus data before applying. Consolidating the old keys into `jenkins_monitoring` can destroy both old hosts and their disks. Terraform does not merge their data. Review replacements, refresh the IP and restore backups on the shared host. EKS workers stay on AL2023.
 
 Terraform installs the [EKS Metrics Server add-on](https://docs.aws.amazon.com/eks/latest/userguide/metrics-server.html). If already installed manually, reconcile its ownership before applying. Reapply the bootstrap manifest as cluster administrator before the first updated Jenkins release: the release Role now covers HPAs and disruption budgets.
 
@@ -17,7 +17,7 @@ Run Terraform from [infra](../infra) only. The root connects three modules and s
 
 | Module | Creates |
 |---|---|
-| [Servers](../infra/modules/servers) | Jenkins and monitoring EC2 instances, SSH security group and instance profile |
+| [Servers](../infra/modules/servers) | One shared Jenkins and monitoring EC2 instance, SSH security group and instance profile |
 | [EKS](../infra/modules/eks) | Cluster, managed workers and Jenkins access |
 | [Database](../infra/modules/database) | PostgreSQL 16, encrypted storage and access from the EKS security group |
 
@@ -47,21 +47,22 @@ kubectl --context netflix-lab -n netflix create secret generic tmdb --from-env-f
 
 | Component | Default | Notes |
 |---|---|---|
-| Jenkins + SonarQube | t3.large, 30 GiB gp3 | Builds and scanners share 8 GiB RAM. Run one build at a time. |
-| Monitoring | t3.micro, 12 GiB gp3 | Four HTTP probes. Monitor memory and disk growth. |
+| Jenkins + SonarQube + monitoring | t3.micro, 20 GiB gp3 | 1 GiB RAM plus 3 GiB swap on the encrypted root disk. Heavy scans and simultaneous builds may stall or fail. |
 | EKS | Two t3.small workers | 2 GiB per worker including system pods. No automatic node scaling. |
 | RDS PostgreSQL | db.t4g.micro, 20 GiB encrypted | Already micro-sized, at the PostgreSQL [general-purpose storage minimum](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_Storage.html). |
 
 At one replica each, applications request 250m CPU and 576 MiB total. At two each plus one simultaneous surge per service, requests reach 750m and 1,728 MiB before system pods. Check scheduling events and memory pressure during releases. EKS control plane and load balancer charges still apply.
 
+**Resource checks:** Run `free -h`, `swapon --show` and `df -h /` on the shared host. Swap is slower than RAM. If services restart or builds time out under memory pressure, increase the instance size. A host outage affects both CI and monitoring.
+
 **Existing labs:** EBS volumes cannot shrink in place. Keep existing disk sizes when resizing existing servers, or back up and plan a replacement. Changing worker instance type can replace the node group and interrupt service. Review the plan before applying.
 
 ## 2. Configure Jenkins and SonarQube
 
-Open a tunnel and keep the terminal open:
+One SSH session forwards all four interfaces. Keep it open. For later monitoring commands, use another PowerShell window at the repository root and recreate `$servers` and `$key` as above.
 
 ```powershell
-ssh -i $key -L 8080:localhost:8080 -L 9000:localhost:9000 "ec2-user@$($servers.jenkins)"
+ssh -i $key -L 8080:localhost:8080 -L 9000:localhost:9000 -L 3000:localhost:3000 -L 9090:localhost:9090 "ec2-user@$($servers.jenkins_monitoring)"
 ```
 
 On the instance run `sudo cloud-init status --wait`, then `sudo cat /var/lib/jenkins/secrets/initialAdminPassword`. Check `/var/log/cloud-init-output.log` if setup fails.
@@ -153,9 +154,8 @@ $lb = kubectl --context netflix-lab -n netflix get svc netflix-app -o jsonpath='
 ./smoke.ps1 -BaseUrl "http://$lb"
 curl.exe -f "http://$lb/healthz"
 curl.exe -f "http://$lb/tmdb/configuration"
-scp -i $key monitoring/start.sh "ec2-user@$($servers.monitoring):start.sh"
-ssh -i $key "ec2-user@$($servers.monitoring)" "sudo cloud-init status --wait && sudo bash start.sh $lb"
-ssh -N -i $key -L 3000:localhost:3000 -L 9090:localhost:9090 "ec2-user@$($servers.monitoring)"
+scp -i $key monitoring/start.sh "ec2-user@$($servers.jenkins_monitoring):start.sh"
+ssh -i $key "ec2-user@$($servers.jenkins_monitoring)" "sudo cloud-init status --wait && sudo bash start.sh $lb"
 ```
 
 Open the load balancer URL at `/browse`. Rerun [start.sh](../monitoring/start.sh) if the hostname changes.
@@ -179,4 +179,4 @@ kubectl --context netflix-lab delete namespace netflix
 terraform -chdir=infra destroy
 ```
 
-Review the destroy plan and verify the lab load balancer, EC2 nodes, disks and cluster are gone. There is no final database snapshot. Destroy also discards Jenkins and monitoring data on those EC2 disks. Docker Hub images and GitHub history are separate.
+Review the destroy plan and verify the lab load balancer, EC2 nodes, disks and cluster are gone. There is no final database snapshot. Destroy also discards Jenkins and monitoring data on the shared EC2 disk. Docker Hub images and GitHub history are separate.

@@ -3,7 +3,7 @@ variable "admin_cidr" { type = string }
 variable "key_name" { type = string }
 variable "subnet" { type = string }
 variable "jenkins_role" { type = string }
-variable "scripts" { type = map(string) }
+variable "scripts" { type = list(string) }
 
 data "aws_ami" "rhel" {
   owners      = ["309956199498"] # Red Hat
@@ -39,7 +39,6 @@ resource "aws_iam_instance_profile" "jenkins" {
 }
 resource "aws_instance" "server" {
   for_each = {
-    #jenkins    = { type = "t3.large", disk_gib = 30 }
     jenkins_monitoring = { type = "t3.micro", disk_gib = 20 }
   }
   ami                         = data.aws_ami.rhel.id
@@ -48,8 +47,8 @@ resource "aws_instance" "server" {
   associate_public_ip_address = true
   key_name                    = var.key_name
   vpc_security_group_ids      = [aws_security_group.servers.id]
-  iam_instance_profile        = each.key == "jenkins" ? aws_iam_instance_profile.jenkins.name : null
-  user_data                   = join("\n", [file("${path.module}/rhel.sh"), var.scripts[each.key]])
+  iam_instance_profile        = aws_iam_instance_profile.jenkins.name
+  user_data                   = join("\n", concat([file("${path.module}/rhel.sh")], var.scripts))
   user_data_replace_on_change = true
   metadata_options { http_tokens = "required" }
   root_block_device {

@@ -20,9 +20,11 @@ variable "admin_cidr" {
 provider "aws" {
   region = var.region
   default_tags {
-    tags = { Project = "netflix-lab" 
-             User = "Chayan"
-             usage = "devsecops" }
+    tags = {
+      Project = "netflix-lab"
+      User    = "Chayan"
+      usage   = "devsecops"
+    }
   }
 }
 data "aws_vpc" "default" { default = true }
@@ -59,7 +61,7 @@ module "servers" {
   key_name     = var.key_name
   admin_cidr   = var.admin_cidr
   jenkins_role = aws_iam_role.role["jenkins"].name
-  scripts      = { jenkins = file("jenkins.sh"), monitoring = file("monitoring.sh") }
+  scripts      = [file("${path.module}/jenkins.sh"), file("${path.module}/monitoring.sh")]
 }
 module "eks" {
   source     = "./modules/eks"
